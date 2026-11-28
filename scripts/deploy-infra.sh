@@ -5,8 +5,6 @@ set -euo pipefail
 REGION="${AWS_REGION:-us-east-1}"
 ENV="${ENVIRONMENT:-prod}"
 PROJECT="${PROJECT_NAME:-enterprise}"
-DOMAIN="${DOMAIN_NAME:-}"
-CERT_ARN="${ACM_CERTIFICATE_ARN:-}"
 
 cd "$(dirname "$0")/../infrastructure"
 
@@ -21,8 +19,6 @@ terraform plan \
   -var="aws_region=$REGION" \
   -var="environment=$ENV" \
   -var="project_name=$PROJECT" \
-  -var="domain_name=$DOMAIN" \
-  -var="acm_certificate_arn=$CERT_ARN" \
   -out=tfplan
 
 echo "==> Applying..."

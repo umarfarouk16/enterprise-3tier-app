@@ -122,8 +122,10 @@ resource "aws_launch_template" "app" {
     ENV
 
     # Pull app code from S3 (deployed via CI/CD)
-    # aws s3 cp s3://${local.prefix}-artifacts/backend.tar.gz /opt/app/
-    # tar -xzf /opt/app/backend.tar.gz -C /opt/app/
+    mkdir -p /opt/app
+    aws s3 cp s3://${aws_s3_bucket.artifacts.bucket}/backend.tar.gz /tmp/ && \
+      tar -xzf /tmp/backend.tar.gz -C /opt/app || \
+      echo "No backend artifact yet"
 
     # Install dependencies and start
     cd /opt/app

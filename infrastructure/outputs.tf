@@ -1,3 +1,8 @@
+output "artifacts_bucket" {
+  description = "S3 bucket for deployment artifacts (frontend.tar.gz, backend.tar.gz)"
+  value       = aws_s3_bucket.artifacts.bucket
+}
+
 output "public_alb_dns" {
   description = "Public ALB DNS name"
   value       = aws_lb.public.dns_name

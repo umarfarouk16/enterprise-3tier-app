@@ -22,6 +22,26 @@ resource "aws_iam_instance_profile" "web" {
   role = aws_iam_role.web.name
 }
 
+resource "aws_iam_role_policy" "web_s3" {
+  name = "${local.prefix}-web-s3-policy"
+  role = aws_iam_role.web.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = "${aws_s3_bucket.artifacts.arn}/*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["kms:Decrypt", "kms:GenerateDataKey"]
+        Resource = aws_kms_key.main.arn
+      }
+    ]
+  })
+}
+
 # ─── App tier IAM ─────────────────────────────────────────────────────────────
 resource "aws_iam_role" "app" {
   name = "${local.prefix}-role-app"
@@ -74,6 +94,19 @@ resource "aws_iam_role_policy" "app_secrets" {
 resource "aws_iam_instance_profile" "app" {
   name = "${local.prefix}-profile-app"
   role = aws_iam_role.app.name
+}
+
+resource "aws_iam_role_policy" "app_s3" {
+  name = "${local.prefix}-app-s3-policy"
+  role = aws_iam_role.app.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["s3:GetObject"]
+      Resource = "${aws_s3_bucket.artifacts.arn}/*"
+    }]
+  })
 }
 
 # ─── RDS Enhanced Monitoring ───────────────────────────────────────────────────

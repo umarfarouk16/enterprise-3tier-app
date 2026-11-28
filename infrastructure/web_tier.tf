@@ -123,6 +123,12 @@ resource "aws_launch_template" "web" {
     NGINX
 
     mkdir -p /var/www/frontend
+
+    # Pull latest frontend build from S3
+    aws s3 cp s3://${aws_s3_bucket.artifacts.bucket}/frontend.tar.gz /tmp/ && \
+      tar -xzf /tmp/frontend.tar.gz -C /var/www/frontend || \
+      echo "No frontend artifact yet — nginx will serve health check only"
+
     systemctl enable nginx
     systemctl start nginx
 
@@ -223,6 +229,36 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "alb_logs" {
 
 resource "aws_s3_bucket_public_access_block" "alb_logs" {
   bucket                  = aws_s3_bucket.alb_logs.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+# ─── Artifacts S3 Bucket ──────────────────────────────────────────────────────
+resource "aws_s3_bucket" "artifacts" {
+  bucket        = "${local.prefix}-artifacts-${data.aws_caller_identity.current.account_id}"
+  force_destroy = false
+  tags          = { Name = "${local.prefix}-artifacts" }
+}
+
+resource "aws_s3_bucket_versioning" "artifacts" {
+  bucket = aws_s3_bucket.artifacts.id
+  versioning_configuration { status = "Enabled" }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "artifacts" {
+  bucket = aws_s3_bucket.artifacts.id
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.main.arn
+    }
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "artifacts" {
+  bucket                  = aws_s3_bucket.artifacts.id
   block_public_acls       = true
   block_public_policy     = true
   ignore_public_acls      = true
