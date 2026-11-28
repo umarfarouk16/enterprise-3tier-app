@@ -112,6 +112,55 @@ bash scripts/deploy-infra.sh
 | AWS Backup | Daily Aurora snapshots, 365-day retention |
 | VPC Flow Logs | All traffic logged to CloudWatch |
 
+## CI/CD
+
+Two GitHub Actions workflows handle all deployments automatically.
+
+### Workflows
+
+| Workflow | Trigger | What it does |
+|---|---|---|
+| `deploy-app.yml` | Push to `main` touching `frontend/` or `backend/` | Builds, uploads to S3, triggers rolling ASG refresh |
+| `deploy-infra.yml` | Push/PR to `main` touching `infrastructure/` | `terraform plan` on PR, `terraform apply` on merge |
+
+### Application deployment flow
+
+```
+Push to main
+     │
+     ├── frontend/** ──► npm run build ──► frontend.tar.gz ──► S3
+     │
+     └── backend/**  ──► npm ci        ──► backend.tar.gz  ──► S3
+                                                                 │
+                                              ASG instance refresh
+                                         (new EC2s pull from S3 on boot)
+```
+
+New instances boot, pull the latest artifact from S3, and join the load balancer. Old instances are drained and terminated. At least 90% of instances stay healthy throughout.
+
+### Setup
+
+**1. Add GitHub secrets** (repo → Settings → Secrets → Actions):
+
+| Secret | Value |
+|---|---|
+| `AWS_ACCESS_KEY_ID` | IAM user access key |
+| `AWS_SECRET_ACCESS_KEY` | IAM user secret key |
+
+The IAM user needs permissions to: `s3:PutObject` on the artifacts bucket, `autoscaling:StartInstanceRefresh`, and full Terraform permissions for the infra workflow.
+
+**2. Deploy infrastructure first** (once, manually):
+
+```bash
+cd infrastructure
+terraform init
+terraform apply
+```
+
+This creates all AWS resources including the S3 artifacts bucket. After this, all future changes deploy automatically via GitHub Actions.
+
+**3. Push to deploy** — every push to `main` that touches `frontend/` or `backend/` triggers a full build and rolling deploy.
+
 ## Security Highlights
 
 - **IMDSv2 required** on all EC2 instances
