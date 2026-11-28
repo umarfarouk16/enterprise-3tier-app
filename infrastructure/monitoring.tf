@@ -113,7 +113,7 @@ resource "aws_cloudwatch_metric_alarm" "alb_latency" {
   metric_name         = "TargetResponseTime"
   namespace           = "AWS/ApplicationELB"
   period              = 60
-  statistic           = "p99"
+  extended_statistic  = "p99"
   threshold           = 2
   alarm_description   = "P99 latency > 2s"
   alarm_actions       = [aws_sns_topic.alerts.arn]
