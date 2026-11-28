@@ -27,13 +27,13 @@ variable "vpc_cidr" {
 variable "web_instance_type" {
   description = "EC2 instance type for web tier"
   type        = string
-  default     = "t3.medium"
+  default     = "t3.small"
 }
 
 variable "app_instance_type" {
   description = "EC2 instance type for app tier"
   type        = string
-  default     = "t3.large"
+  default     = "t3.small"
 }
 
 variable "web_min_size" {
@@ -61,7 +61,7 @@ variable "asg_cpu_target" {
 variable "db_instance_class" {
   description = "Aurora instance class"
   type        = string
-  default     = "db.r6g.large"
+  default     = "db.t3.micro"
 }
 
 variable "db_name" {

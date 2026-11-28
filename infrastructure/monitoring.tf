@@ -53,11 +53,11 @@ resource "aws_cloudwatch_metric_alarm" "aurora_cpu_high" {
   period              = 60
   statistic           = "Average"
   threshold           = 70
-  alarm_description   = "Aurora writer CPU > 70%"
+  alarm_description   = "DB CPU > 70%"
   alarm_actions       = [aws_sns_topic.alerts.arn]
   ok_actions          = [aws_sns_topic.alerts.arn]
 
-  dimensions = { DBClusterIdentifier = aws_rds_cluster.aurora.cluster_identifier }
+  dimensions = { DBInstanceIdentifier = aws_db_instance.main.identifier }
 }
 
 resource "aws_cloudwatch_metric_alarm" "aurora_connections_high" {
@@ -69,10 +69,10 @@ resource "aws_cloudwatch_metric_alarm" "aurora_connections_high" {
   period              = 60
   statistic           = "Sum"
   threshold           = 500
-  alarm_description   = "Aurora connections > 500 (RDS Proxy should absorb spikes)"
+  alarm_description   = "DB connections > 500 (RDS Proxy should absorb spikes)"
   alarm_actions       = [aws_sns_topic.alerts.arn]
 
-  dimensions = { DBClusterIdentifier = aws_rds_cluster.aurora.cluster_identifier }
+  dimensions = { DBInstanceIdentifier = aws_db_instance.main.identifier }
 }
 
 resource "aws_cloudwatch_metric_alarm" "redis_cpu" {
@@ -154,9 +154,9 @@ resource "aws_cloudwatch_dashboard" "main" {
       {
         type = "metric", x = 16, y = 0, width = 8, height = 6
         properties = {
-          title  = "Aurora CPU"
+          title  = "DB CPU"
           period = 60, stat = "Average"
-          metrics = [["AWS/RDS", "CPUUtilization", "DBClusterIdentifier", aws_rds_cluster.aurora.cluster_identifier]]
+          metrics = [["AWS/RDS", "CPUUtilization", "DBInstanceIdentifier", aws_db_instance.main.identifier]]
         }
       },
       {

@@ -13,18 +13,13 @@ output "internal_alb_dns" {
   value       = aws_lb.internal.dns_name
 }
 
-output "aurora_writer_endpoint" {
-  description = "Aurora cluster writer endpoint"
-  value       = aws_rds_cluster.aurora.endpoint
-}
-
-output "aurora_reader_endpoint" {
-  description = "Aurora cluster reader endpoint"
-  value       = aws_rds_cluster.aurora.reader_endpoint
+output "db_endpoint" {
+  description = "RDS PostgreSQL endpoint"
+  value       = aws_db_instance.main.endpoint
 }
 
 output "rds_proxy_endpoint" {
-  description = "RDS Proxy endpoint (use this in app config)"
+  description = "DB Proxy endpoint (use this in app config)"
   value       = aws_db_proxy.main.endpoint
 }
 
