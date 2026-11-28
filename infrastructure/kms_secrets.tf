@@ -52,17 +52,6 @@ resource "aws_secretsmanager_secret_version" "db_password" {
   })
 }
 
-# Auto-rotation every 30 days
-resource "aws_secretsmanager_secret_rotation" "db_password" {
-  secret_id           = aws_secretsmanager_secret.db_password.id
-  rotation_lambda_arn = ""  # Set to your rotation Lambda ARN, or use RDS managed rotation
-
-  rotation_rules {
-    automatically_after_days = 30
-  }
-
-  lifecycle { ignore_changes = [rotation_lambda_arn] }
-}
 
 resource "aws_secretsmanager_secret" "jwt_secret" {
   name                    = "${local.prefix}/app/jwt-secret"

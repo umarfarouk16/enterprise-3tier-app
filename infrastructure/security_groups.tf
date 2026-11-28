@@ -1,7 +1,7 @@
 # ─── ALB (public) ─────────────────────────────────────────────────────────────
 resource "aws_security_group" "alb_public" {
   name        = "${local.prefix}-sg-alb-public"
-  description = "Public ALB — allow HTTPS from internet"
+  description = "Public ALB - allow HTTPS from internet"
   vpc_id      = aws_vpc.main.id
 
   ingress {
@@ -30,7 +30,7 @@ resource "aws_security_group" "alb_public" {
 # ─── Web tier (EC2) ───────────────────────────────────────────────────────────
 resource "aws_security_group" "web" {
   name        = "${local.prefix}-sg-web"
-  description = "Web EC2 — only from public ALB"
+  description = "Web EC2 - only from public ALB"
   vpc_id      = aws_vpc.main.id
 
   ingress {
@@ -52,7 +52,7 @@ resource "aws_security_group" "web" {
 # ─── Internal ALB ─────────────────────────────────────────────────────────────
 resource "aws_security_group" "alb_internal" {
   name        = "${local.prefix}-sg-alb-internal"
-  description = "Internal ALB — only from web tier"
+  description = "Internal ALB - only from web tier"
   vpc_id      = aws_vpc.main.id
 
   ingress {
@@ -74,7 +74,7 @@ resource "aws_security_group" "alb_internal" {
 # ─── App tier (EC2) ───────────────────────────────────────────────────────────
 resource "aws_security_group" "app" {
   name        = "${local.prefix}-sg-app"
-  description = "App EC2 — only from internal ALB"
+  description = "App EC2 - only from internal ALB"
   vpc_id      = aws_vpc.main.id
 
   ingress {
@@ -96,7 +96,7 @@ resource "aws_security_group" "app" {
 # ─── Aurora PostgreSQL ────────────────────────────────────────────────────────
 resource "aws_security_group" "aurora" {
   name        = "${local.prefix}-sg-aurora"
-  description = "Aurora — only from RDS Proxy"
+  description = "Aurora - only from RDS Proxy"
   vpc_id      = aws_vpc.main.id
 
   ingress {
@@ -112,7 +112,7 @@ resource "aws_security_group" "aurora" {
 # ─── RDS Proxy ────────────────────────────────────────────────────────────────
 resource "aws_security_group" "rds_proxy" {
   name        = "${local.prefix}-sg-rds-proxy"
-  description = "RDS Proxy — only from app tier"
+  description = "RDS Proxy - only from app tier"
   vpc_id      = aws_vpc.main.id
 
   ingress {
@@ -134,7 +134,7 @@ resource "aws_security_group" "rds_proxy" {
 # ─── ElastiCache Redis ────────────────────────────────────────────────────────
 resource "aws_security_group" "redis" {
   name        = "${local.prefix}-sg-redis"
-  description = "Redis — only from app tier"
+  description = "Redis - only from app tier"
   vpc_id      = aws_vpc.main.id
 
   ingress {
