@@ -1,33 +1,33 @@
 # Enterprise 3-Tier App on AWS
 
-React + Node.js + PostgreSQL application matching the enterprise AWS architecture.
+React + Node.js + PostgreSQL application deployed on a production-grade AWS 3-tier architecture, fully defined with Terraform.
 
 ## Architecture
 
 ```
-Users → Route 53 → CloudFront + WAF → Public ALB
-                                           ↓
-                              Web EC2 ASG (3 AZs, min 3, CPU 60%)
-                                      nginx + React SPA
-                                           ↓
-                                    Internal ALB
-                                           ↓
-                              App EC2 ASG (3 AZs, min 3, CPU 60%)
-                               Node.js Express API
-                                     ↙       ↘
-                              RDS Proxy    ElastiCache Redis
-                                  ↓         (auto-sharded)
-                           Aurora PostgreSQL
-                           Writer AZ-a + Readers AZ-b,c
+Users → Public ALB (HTTP)
+              ↓
+   Web EC2 ASG (3 AZs, min 3, CPU 60%)
+         nginx + React SPA
+              ↓
+        Internal ALB
+              ↓
+   App EC2 ASG (3 AZs, min 3, CPU 60%)
+         Node.js Express API
+            ↙         ↘
+       RDS Proxy    ElastiCache Redis
+           ↓          (2 shards, 1 replica each)
+    Aurora PostgreSQL
+    Writer AZ-a + Readers AZ-b, AZ-c
 ```
+
+> CloudFront, WAF, and Route 53 are not included — to be added once a domain is available.
 
 ## Quick Start (Local)
 
 ```bash
-# Start all services with Docker Compose
 docker compose up --build
 
-# App available at:
 # Frontend: http://localhost:3000
 # Backend:  http://localhost:3001
 # Login:    alice@enterprise.com / any password
@@ -51,7 +51,7 @@ enterprise-3tier-app/
 │   │   ├── index.js        # Express app + graceful shutdown
 │   │   ├── models/         # Sequelize: User, Product, Order, OrderItem
 │   │   ├── routes/         # auth, products, orders, metrics, users, health
-│   │   ├── middleware/      # JWT auth, requireRole
+│   │   ├── middleware/     # JWT auth, requireRole
 │   │   └── config/         # DB (Aurora), Redis, Winston logger
 │   └── Dockerfile
 │
@@ -63,7 +63,6 @@ enterprise-3tier-app/
 │   ├── web_tier.tf         # Public ALB, Web ASG, Launch Template
 │   ├── app_tier.tf         # Internal ALB, App ASG, Launch Template
 │   ├── data_tier.tf        # Aurora, RDS Proxy, ElastiCache Redis, Backup
-│   ├── edge.tf             # WAF, CloudFront, Route 53
 │   ├── iam.tf              # Per-tier IAM roles (least privilege)
 │   ├── kms_secrets.tf      # KMS key, Secrets Manager + rotation
 │   ├── monitoring.tf       # CloudWatch alarms, dashboard, SNS
@@ -76,36 +75,38 @@ enterprise-3tier-app/
 ## AWS Deploy
 
 ### Prerequisites
+
 - AWS CLI configured with appropriate permissions
 - Terraform >= 1.6
-- ACM certificate in us-east-1 (for CloudFront)
-- Route 53 hosted zone (optional)
 
 ### Deploy
 
 ```bash
-export AWS_REGION=us-east-1
-export DOMAIN_NAME=yourdomain.com           # optional
-export ACM_CERTIFICATE_ARN=arn:aws:acm:...  # optional
+cd infrastructure
+terraform init
+terraform plan
+terraform apply
+```
 
+Or use the helper script:
+
+```bash
 bash scripts/deploy-infra.sh
 ```
 
 ### What gets created
 
 | Resource | Details |
-|----------|---------|
-| VPC | 3 AZs, public/private/isolated subnets |
-| Public ALB | Multi-AZ, TLS, WAF-attached |
-| Web ASG | min 3, CPU 60% target, instance refresh |
-| Internal ALB | Private only, app tier |
-| App ASG | min 3, CPU 60% + request count targets |
-| Aurora | PostgreSQL 15, writer + 2 readers, auto-scales to 15 |
+|---|---|
+| VPC | 3 AZs, public / private / isolated subnets |
+| Public ALB | Multi-AZ, HTTP |
+| Web ASG | min 3, max 12, CPU 60% target, instance refresh |
+| Internal ALB | Private, app tier only |
+| App ASG | min 3, max 12, CPU 60% + request count targets |
+| Aurora PostgreSQL | v15, writer + 2 readers, auto-scales to 15 ACUs |
 | RDS Proxy | Connection pooling, IAM auth, TLS |
-| ElastiCache | Redis 7, 2 shards + 1 replica each |
-| CloudFront | CDN + WAF (CRS, SQLi, bad inputs, rate limit) |
-| Route 53 | A record → CloudFront + health check |
-| KMS | Single key for all tiers, auto-rotation |
+| ElastiCache Redis | v7, 2 shards + 1 replica each |
+| KMS | Single CMK for all tiers, auto-rotation |
 | Secrets Manager | DB password + JWT secret, 30-day rotation |
 | CloudWatch | Alarms (CPU, latency, 5xx, connections), dashboard |
 | AWS Backup | Daily Aurora snapshots, 365-day retention |
@@ -114,19 +115,18 @@ bash scripts/deploy-infra.sh
 ## Security Highlights
 
 - **IMDSv2 required** on all EC2 instances
-- **Security groups**: each tier only accepts traffic from the tier above
-- **KMS encryption** at rest: EBS, Aurora, Redis, S3, Secrets Manager
-- **TLS in transit**: ALB → EC2, RDS Proxy (TLS required), Redis (TLS)
-- **WAF**: AWS Managed Rules (CRS + SQLi + KnownBadInputs) + rate limiting
-- **IAM least privilege**: per-tier roles, Secrets Manager access scoped to specific ARNs
-- **VPC Flow Logs**: all traffic captured for security analysis
+- **Security groups** — each tier only accepts traffic from the tier directly above it
+- **KMS encryption** at rest — EBS, Aurora, Redis, S3, Secrets Manager
+- **TLS in transit** — RDS Proxy (TLS required), Redis in-transit encryption
+- **IAM least privilege** — per-tier roles scoped to specific Secrets Manager ARNs
+- **VPC Flow Logs** — all traffic captured for security analysis
 
 ## Application Features
 
 - JWT authentication with Redis-backed token blacklist
 - Product catalog with Redis caching (60s TTL)
 - Order management with stock validation
-- Dashboard KPIs with 2-minute Redis cache (reduces Aurora load)
-- Role-based access: admin / manager / viewer
+- Dashboard KPIs with 2-minute Redis cache
+- Role-based access: `admin` / `manager` / `viewer`
 - `/health` endpoint for ALB health checks (checks DB + Redis)
-- Graceful shutdown (SIGTERM/SIGINT)
+- Graceful shutdown on SIGTERM / SIGINT
