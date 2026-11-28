@@ -1,0 +1,89 @@
+version: "3.9"
+
+services:
+  # ── Data tier (local) ────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:15-alpine
+    container_name: enterprise-postgres
+    environment:
+      POSTGRES_DB: enterprise_db
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: dev-password-local
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d enterprise_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: enterprise-redis
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # ── App tier ─────────────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: enterprise-backend
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: enterprise_db
+      DB_USER: admin
+      DB_PASSWORD: dev-password-local
+      DB_POOL_MAX: 5
+      DB_SYNC: "true"
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_CLUSTER_MODE: "false"
+      JWT_SECRET: dev-jwt-secret-change-in-prod
+      JWT_EXPIRES: 8h
+      CORS_ORIGIN: "http://localhost:3000"
+      LOG_LEVEL: info
+      AWS_REGION: us-east-1
+      INSTANCE_ID: local-dev
+      AWS_AZ: local
+      TIER: app
+      RATE_LIMIT: "1000"
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Web tier ─────────────────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: enterprise-frontend
+    environment:
+      NGINX_API_HOST: backend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
