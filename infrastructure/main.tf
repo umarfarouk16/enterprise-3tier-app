@@ -12,14 +12,13 @@ terraform {
     }
   }
 
-  # Uncomment for remote state on S3
-  # backend "s3" {
-  #   bucket         = "your-terraform-state-bucket"
-  #   key            = "enterprise-3tier/terraform.tfstate"
-  #   region         = "us-east-1"
-  #   encrypt        = true
-  #   dynamodb_table = "terraform-state-lock"
-  # }
+  backend "s3" {
+    bucket         = "enterprise-tf-state-288761770474"
+    key            = "enterprise-3tier/terraform.tfstate"
+    region         = "us-east-1"
+    encrypt        = true
+    dynamodb_table = "terraform-state-lock"
+  }
 }
 
 provider "aws" {
