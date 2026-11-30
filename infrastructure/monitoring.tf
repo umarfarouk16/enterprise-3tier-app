@@ -138,40 +138,45 @@ resource "aws_cloudwatch_dashboard" "main" {
       {
         type = "metric", x = 0, y = 0, width = 8, height = 6
         properties = {
-          title  = "Web Tier CPU"
-          period = 60, stat = "Average"
+          title   = "Web Tier CPU"
+          region  = var.aws_region
+          period  = 60, stat = "Average"
           metrics = [["AWS/EC2", "CPUUtilization", "AutoScalingGroupName", aws_autoscaling_group.web.name]]
         }
       },
       {
         type = "metric", x = 8, y = 0, width = 8, height = 6
         properties = {
-          title  = "App Tier CPU"
-          period = 60, stat = "Average"
+          title   = "App Tier CPU"
+          region  = var.aws_region
+          period  = 60, stat = "Average"
           metrics = [["AWS/EC2", "CPUUtilization", "AutoScalingGroupName", aws_autoscaling_group.app.name]]
         }
       },
       {
         type = "metric", x = 16, y = 0, width = 8, height = 6
         properties = {
-          title  = "DB CPU"
-          period = 60, stat = "Average"
+          title   = "DB CPU"
+          region  = var.aws_region
+          period  = 60, stat = "Average"
           metrics = [["AWS/RDS", "CPUUtilization", "DBInstanceIdentifier", aws_db_instance.main.identifier]]
         }
       },
       {
         type = "metric", x = 0, y = 6, width = 12, height = 6
         properties = {
-          title  = "ALB Request Count"
-          period = 60, stat = "Sum"
+          title   = "ALB Request Count"
+          region  = var.aws_region
+          period  = 60, stat = "Sum"
           metrics = [["AWS/ApplicationELB", "RequestCount", "LoadBalancer", aws_lb.public.arn_suffix]]
         }
       },
       {
         type = "metric", x = 12, y = 6, width = 12, height = 6
         properties = {
-          title  = "ALB P99 Latency"
-          period = 60, stat = "p99"
+          title   = "ALB P99 Latency"
+          region  = var.aws_region
+          period  = 60, stat = "p99"
           metrics = [["AWS/ApplicationELB", "TargetResponseTime", "LoadBalancer", aws_lb.public.arn_suffix]]
         }
       }
