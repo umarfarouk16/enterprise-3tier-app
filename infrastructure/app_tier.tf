@@ -37,7 +37,7 @@ resource "aws_lb_target_group" "app" {
     unhealthy_threshold = 3
     timeout             = 5
     interval            = 30
-    matcher             = "200,207"
+    matcher             = "200-299"
   }
 
   stickiness {
@@ -70,89 +70,16 @@ resource "aws_launch_template" "app" {
       volume_size           = 30
       volume_type           = "gp3"
       encrypted             = true
-      kms_key_id            = aws_kms_key.main.arn
       delete_on_termination = true
     }
   }
 
   user_data = base64encode(<<-EOF
     #!/bin/bash
-    yum update -y
+    set -euo pipefail
     yum install -y aws-cli
-
-    # Install Node.js 20
-    curl -fsSL https://rpm.nodesource.com/setup_20.x | bash -
-    yum install -y nodejs
-
-    # Fetch DB password from Secrets Manager
-    DB_SECRET=$(aws secretsmanager get-secret-value \
-      --secret-id ${aws_secretsmanager_secret.db_password.arn} \
-      --region ${var.aws_region} \
-      --query SecretString --output text)
-
-    DB_PASSWORD=$(echo $DB_SECRET | python3 -c "import sys,json; print(json.load(sys.stdin)['password'])")
-    JWT_SECRET=$(aws secretsmanager get-secret-value \
-      --secret-id ${aws_secretsmanager_secret.jwt_secret.arn} \
-      --region ${var.aws_region} \
-      --query SecretString --output text)
-
-    INSTANCE_ID=$(curl -s http://169.254.169.254/latest/meta-data/instance-id)
-    AZ=$(curl -s http://169.254.169.254/latest/meta-data/placement/availability-zone)
-
-    # Write app environment
-    cat > /opt/app/.env << ENV
-    NODE_ENV=production
-    PORT=3001
-    DB_HOST=${aws_db_instance.main.address}
-    DB_PORT=5432
-    DB_NAME=${var.db_name}
-    DB_USER=${var.db_username}
-    DB_PASSWORD=$DB_PASSWORD
-    DB_POOL_MAX=10
-    REDIS_HOST=${aws_elasticache_replication_group.redis.configuration_endpoint_address}
-    REDIS_PORT=6379
-    REDIS_CLUSTER_MODE=true
-    JWT_SECRET=$JWT_SECRET
-    CORS_ORIGIN=http://${aws_lb.public.dns_name}
-    AWS_REGION=${var.aws_region}
-    INSTANCE_ID=$INSTANCE_ID
-    AWS_AZ=$AZ
-    TIER=app
-    LOG_LEVEL=info
-    ENV
-
-    # Pull app code from S3 (deployed via CI/CD)
-    mkdir -p /opt/app
-    aws s3 cp s3://${aws_s3_bucket.artifacts.bucket}/backend.tar.gz /tmp/ && \
-      tar -xzf /tmp/backend.tar.gz -C /opt/app || \
-      echo "No backend artifact yet"
-
-    # Install dependencies and start
-    cd /opt/app
-    npm install --production
-
-    # Set up systemd service
-    cat > /etc/systemd/system/enterprise-api.service << SERVICE
-    [Unit]
-    Description=Enterprise API
-    After=network.target
-
-    [Service]
-    Type=simple
-    User=ec2-user
-    WorkingDirectory=/opt/app
-    EnvironmentFile=/opt/app/.env
-    ExecStart=/usr/bin/node src/index.js
-    Restart=always
-    RestartSec=5
-
-    [Install]
-    WantedBy=multi-user.target
-    SERVICE
-
-    systemctl daemon-reload
-    systemctl enable enterprise-api
-    systemctl start enterprise-api
+    aws s3 cp s3://${aws_s3_bucket.artifacts.bucket}/setup-backend-full.sh /tmp/setup-backend-full.sh
+    bash /tmp/setup-backend-full.sh >> /var/log/app-setup.log 2>&1
   EOF
   )
 

@@ -93,10 +93,10 @@ resource "aws_security_group" "app" {
   tags = { Name = "${local.prefix}-sg-app", Tier = "app" }
 }
 
-# ─── Aurora PostgreSQL ────────────────────────────────────────────────────────
+# ─── RDS PostgreSQL ───────────────────────────────────────────────────────────
 resource "aws_security_group" "aurora" {
   name        = "${local.prefix}-sg-aurora"
-  description = "Aurora - only from RDS Proxy"
+  description = "RDS PostgreSQL - from app tier and legacy proxy SG"
   vpc_id      = aws_vpc.main.id
 
   ingress {
@@ -105,6 +105,13 @@ resource "aws_security_group" "aurora" {
     protocol                 = "tcp"
     security_groups          = [aws_security_group.rds_proxy.id]
     description              = "PostgreSQL from RDS Proxy"
+  }
+  ingress {
+    from_port                = 5432
+    to_port                  = 5432
+    protocol                 = "tcp"
+    security_groups          = [aws_security_group.app.id]
+    description              = "PostgreSQL from app tier (direct)"
   }
   tags = { Name = "${local.prefix}-sg-aurora", Tier = "data" }
 }

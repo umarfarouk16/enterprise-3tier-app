@@ -81,62 +81,16 @@ resource "aws_launch_template" "web" {
       volume_size           = 20
       volume_type           = "gp3"
       encrypted             = true
-      kms_key_id            = aws_kms_key.main.arn
       delete_on_termination = true
     }
   }
 
   user_data = base64encode(<<-EOF
     #!/bin/bash
-    yum update -y
-    yum install -y nginx aws-cli
-
-    # Install Node.js for health check endpoint served from nginx
-    # The actual frontend static files would be deployed via CodeDeploy/S3
-    cat > /usr/share/nginx/html/health.html << 'HTML'
-    <html><body>OK</body></html>
-    HTML
-
-    # Configure nginx as reverse proxy to internal ALB
-    cat > /etc/nginx/conf.d/app.conf << 'NGINX'
-    server {
-      listen 80;
-      server_name _;
-
-      location /health.html {
-        root /usr/share/nginx/html;
-        access_log off;
-      }
-
-      location /api/ {
-        proxy_pass http://${aws_lb.internal.dns_name}:3001;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-      }
-
-      location / {
-        root /var/www/frontend;
-        try_files $uri $uri/ /index.html;
-      }
-    }
-    NGINX
-
-    mkdir -p /var/www/frontend
-
-    # Pull latest frontend build from S3
-    aws s3 cp s3://${aws_s3_bucket.artifacts.bucket}/frontend.tar.gz /tmp/ && \
-      tar -xzf /tmp/frontend.tar.gz -C /var/www/frontend || \
-      echo "No frontend artifact yet — nginx will serve health check only"
-
-    systemctl enable nginx
-    systemctl start nginx
-
-    # Tag with AZ info for health reporting
-    INSTANCE_ID=$(curl -s http://169.254.169.254/latest/meta-data/instance-id)
-    AZ=$(curl -s http://169.254.169.254/latest/meta-data/placement/availability-zone)
-    aws ec2 create-tags --resources $INSTANCE_ID --tags Key=AZ,Value=$AZ --region ${var.aws_region}
+    set -euo pipefail
+    yum install -y aws-cli
+    aws s3 cp s3://${aws_s3_bucket.artifacts.bucket}/setup-web.sh /tmp/setup-web.sh
+    bash /tmp/setup-web.sh >> /var/log/web-setup.log 2>&1
   EOF
   )
 
