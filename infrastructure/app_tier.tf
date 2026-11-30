@@ -103,7 +103,7 @@ resource "aws_launch_template" "app" {
     cat > /opt/app/.env << ENV
     NODE_ENV=production
     PORT=3001
-    DB_HOST=${aws_db_proxy.main.endpoint}
+    DB_HOST=${aws_db_instance.main.address}
     DB_PORT=5432
     DB_NAME=${var.db_name}
     DB_USER=${var.db_username}

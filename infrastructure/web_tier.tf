@@ -19,7 +19,7 @@ resource "aws_lb" "public" {
   tags = { Name = "${local.prefix}-alb-public" }
 }
 
-# HTTP listener
+# HTTP listener — forward to web tier (CloudFront origin uses HTTP)
 resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.public.arn
   port              = 80
@@ -31,6 +31,7 @@ resource "aws_lb_listener" "http" {
   }
 }
 
+
 resource "aws_lb_target_group" "web" {
   name             = "${local.prefix}-tg-web"
   port             = 80
@@ -39,7 +40,7 @@ resource "aws_lb_target_group" "web" {
   target_type      = "instance"
 
   health_check {
-    path                = "/health.html"
+    path                = "/health"
     healthy_threshold   = 2
     unhealthy_threshold = 3
     timeout             = 5

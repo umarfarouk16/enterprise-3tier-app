@@ -15,7 +15,10 @@ router.get('/', async (req, res) => {
   }
 
   try {
-    await getRedisClient().ping();
+    await Promise.race([
+      getRedisClient().ping(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2000)),
+    ]);
     checks.checks.cache = 'healthy';
   } catch {
     checks.checks.cache = 'unhealthy';

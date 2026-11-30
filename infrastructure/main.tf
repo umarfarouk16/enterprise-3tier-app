@@ -13,7 +13,7 @@ terraform {
   }
 
   backend "s3" {
-    bucket         = "enterprise-tf-state-288761770474"
+    bucket         = "enterprise-tf-state-086486761844"
     key            = "enterprise-3tier/terraform.tfstate"
     region         = "us-east-1"
     encrypt        = true
@@ -23,6 +23,19 @@ terraform {
 
 provider "aws" {
   region = var.aws_region
+
+  default_tags {
+    tags = {
+      Project     = var.project_name
+      Environment = var.environment
+      ManagedBy   = "Terraform"
+    }
+  }
+}
+
+provider "aws" {
+  alias  = "us_east_1"
+  region = "us-east-1"
 
   default_tags {
     tags = {

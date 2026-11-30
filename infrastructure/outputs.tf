@@ -18,9 +18,9 @@ output "db_endpoint" {
   value       = aws_db_instance.main.endpoint
 }
 
-output "rds_proxy_endpoint" {
-  description = "DB Proxy endpoint (use this in app config)"
-  value       = aws_db_proxy.main.endpoint
+output "rds_endpoint" {
+  description = "RDS PostgreSQL endpoint (direct connection)"
+  value       = aws_db_instance.main.address
 }
 
 output "redis_config_endpoint" {
@@ -64,3 +64,14 @@ output "cloudwatch_dashboard_url" {
   description = "CloudWatch dashboard URL"
   value       = "https://${var.aws_region}.console.aws.amazon.com/cloudwatch/home?region=${var.aws_region}#dashboards:name=${aws_cloudwatch_dashboard.main.dashboard_name}"
 }
+
+output "cloudfront_domain" {
+  description = "CloudFront distribution domain name"
+  value       = aws_cloudfront_distribution.main.domain_name
+}
+
+output "cloudfront_distribution_id" {
+  description = "CloudFront distribution ID"
+  value       = aws_cloudfront_distribution.main.id
+}
+

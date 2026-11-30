@@ -1,7 +1,7 @@
 # ─── ALB (public) ─────────────────────────────────────────────────────────────
 resource "aws_security_group" "alb_public" {
-  name        = "${local.prefix}-sg-alb-public"
-  description = "Public ALB - allow HTTPS from internet"
+  name        = "${local.prefix}-sg-public-alb"
+  description = "Public ALB: HTTPS/HTTP ingress from internet"
   vpc_id      = aws_vpc.main.id
 
   ingress {

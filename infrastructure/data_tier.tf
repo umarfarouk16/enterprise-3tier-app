@@ -49,42 +49,6 @@ resource "aws_db_instance" "main" {
   tags = { Name = "${local.prefix}-postgres" }
 }
 
-# ─── RDS Proxy ────────────────────────────────────────────────────────────────
-resource "aws_db_proxy" "main" {
-  name                   = "${local.prefix}-db-proxy"
-  debug_logging          = false
-  engine_family          = "POSTGRESQL"
-  idle_client_timeout    = 1800
-  require_tls            = true
-  role_arn               = aws_iam_role.rds_proxy.arn
-  vpc_security_group_ids = [aws_security_group.rds_proxy.id]
-  vpc_subnet_ids         = aws_subnet.isolated[*].id
-
-  auth {
-    auth_scheme               = "SECRETS"
-    secret_arn                = aws_secretsmanager_secret.db_password.arn
-    iam_auth                  = "REQUIRED"
-    client_password_auth_type = "POSTGRES_SCRAM_SHA_256"
-  }
-
-  tags = { Name = "${local.prefix}-db-proxy" }
-}
-
-resource "aws_db_proxy_default_target_group" "main" {
-  db_proxy_name = aws_db_proxy.main.name
-
-  connection_pool_config {
-    connection_borrow_timeout    = 120
-    max_connections_percent      = 100
-    max_idle_connections_percent = 50
-  }
-}
-
-resource "aws_db_proxy_target" "main" {
-  db_instance_identifier = aws_db_instance.main.id
-  db_proxy_name          = aws_db_proxy.main.name
-  target_group_name      = aws_db_proxy_default_target_group.main.name
-}
 
 # ─── ElastiCache Redis (Cluster Mode) ─────────────────────────────────────────
 resource "aws_elasticache_subnet_group" "redis" {

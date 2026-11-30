@@ -58,7 +58,7 @@ resource "aws_secretsmanager_secret_version" "db_password" {
   secret_string = jsonencode({
     username = var.db_username
     password = random_password.db.result
-    host     = aws_db_proxy.main.endpoint
+    host     = aws_db_instance.main.address
     port     = 5432
     dbname   = var.db_name
   })

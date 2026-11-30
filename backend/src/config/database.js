@@ -9,10 +9,9 @@ const sequelize = new Sequelize(
     host: process.env.DB_HOST || 'localhost',
     port: parseInt(process.env.DB_PORT || '5432'),
     dialect: 'postgres',
-    ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: true } : false,
     dialectOptions:
       process.env.NODE_ENV === 'production'
-        ? { ssl: { require: true, rejectUnauthorized: true } }
+        ? { ssl: { require: true, rejectUnauthorized: false } }
         : {},
     pool: {
       max: parseInt(process.env.DB_POOL_MAX || '10'),

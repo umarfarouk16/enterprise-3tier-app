@@ -81,11 +81,6 @@ resource "aws_iam_role_policy" "app_secrets" {
         Effect   = "Allow"
         Action   = ["kms:Decrypt", "kms:GenerateDataKey"]
         Resource = aws_kms_key.main.arn
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["rds-db:connect"]
-        Resource = "arn:aws:rds-db:${var.aws_region}:${data.aws_caller_identity.current.account_id}:dbuser:${aws_db_proxy.main.id}/${var.db_username}"
       }
     ]
   })

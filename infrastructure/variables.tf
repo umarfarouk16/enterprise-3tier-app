@@ -70,7 +70,7 @@ variable "db_name" {
 }
 variable "db_username" {
   type    = string
-  default = "admin"
+  default = "dbadmin"
 }
 
 # Cache
@@ -87,4 +87,10 @@ variable "redis_num_shards" {
 variable "redis_replicas" {
   type    = number
   default = 1
+}
+
+variable "domain_name" {
+  description = "Root domain name for Route 53 and CloudFront"
+  type        = string
+  default     = "umarfkporfolio.website"
 }

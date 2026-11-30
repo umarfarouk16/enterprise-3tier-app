@@ -18,9 +18,10 @@ const getRedisClient = () => {
           {
             redisOptions: {
               password: process.env.REDIS_PASSWORD,
-              tls: process.env.NODE_ENV === 'production' ? {} : undefined,
+              tls: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : undefined,
             },
             enableReadyCheck: true,
+            clusterRetryStrategy: (times) => Math.min(times * 100, 3000),
           }
         )
       : new Redis({
