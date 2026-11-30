@@ -11,7 +11,7 @@ resource "aws_internet_gateway" "main" {
   vpc_id = aws_vpc.main.id
   tags   = { Name = "${local.prefix}-igw" }
 
-  lifecycle { ignore_changes = [vpc_id] }
+  lifecycle { ignore_changes = [vpc_id] } # IGW already attached; prevent re-attach error
 }
 
 # ─── Subnets ──────────────────────────────────────────────────────────────────
