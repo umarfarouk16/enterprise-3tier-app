@@ -11,9 +11,9 @@ resource "random_password" "db" {
 }
 
 resource "aws_db_instance" "main" {
-  identifier        = "${local.prefix}-postgres"
+  identifier        = "${local.prefix}-rds-primary"
   engine            = "postgres"
-  engine_version    = "15.7"
+  engine_version    = "16.4"
   instance_class    = var.db_instance_class
   allocated_storage = 20
   storage_type      = "gp3"
@@ -32,7 +32,7 @@ resource "aws_db_instance" "main" {
   maintenance_window        = "sun:04:00-sun:05:00"
   deletion_protection       = true
   skip_final_snapshot       = false
-  final_snapshot_identifier = "${local.prefix}-postgres-final"
+  final_snapshot_identifier = "${local.prefix}-rds-primary-final"
 
   enabled_cloudwatch_logs_exports = ["postgresql"]
 
@@ -46,7 +46,9 @@ resource "aws_db_instance" "main" {
   auto_minor_version_upgrade = true
   copy_tags_to_snapshot      = true
 
-  tags = { Name = "${local.prefix}-postgres" }
+  tags = { Name = "${local.prefix}-rds-primary" }
+
+  lifecycle { ignore_changes = [password] }
 }
 
 
@@ -58,7 +60,7 @@ resource "aws_elasticache_subnet_group" "redis" {
 }
 
 resource "aws_elasticache_replication_group" "redis" {
-  replication_group_id        = "${local.prefix}-cache"
+  replication_group_id        = "${local.prefix}-redis"
   description                 = "Enterprise Redis cluster with auto-scaled shards"
   node_type                   = var.redis_node_type
   num_node_groups             = var.redis_num_shards
@@ -88,8 +90,9 @@ resource "aws_elasticache_replication_group" "redis" {
 }
 
 resource "aws_elasticache_parameter_group" "redis" {
-  family = "redis7"
-  name   = "${local.prefix}-redis-params"
+  family      = "redis7"
+  name        = "${local.prefix}-redis-params"
+  description = "Redis 7 cluster mode parameters"
 
   parameter {
     name  = "maxmemory-policy"
@@ -112,6 +115,8 @@ resource "aws_backup_vault" "main" {
   name        = "${local.prefix}-backup-vault"
   kms_key_arn = aws_kms_key.main.arn
   tags        = { Name = "${local.prefix}-backup-vault" }
+
+  lifecycle { ignore_changes = [kms_key_arn] }
 }
 
 resource "aws_backup_plan" "daily" {

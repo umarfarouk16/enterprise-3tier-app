@@ -66,7 +66,7 @@ variable "db_instance_class" {
 
 variable "db_name" {
   type    = string
-  default = "enterprise_db"
+  default = "appdb"
 }
 variable "db_username" {
   type    = string
