@@ -27,8 +27,8 @@ resource "aws_db_instance" "main" {
   db_subnet_group_name   = aws_db_subnet_group.aurora.name
   vpc_security_group_ids = [aws_security_group.aurora.id]
 
-  backup_retention_period   = 14
-  backup_window             = "02:00-03:00"
+  backup_retention_period   = 1
+  backup_window             = "03:00-04:00"
   maintenance_window        = "sun:04:00-sun:05:00"
   deletion_protection       = true
   skip_final_snapshot       = false
@@ -75,6 +75,7 @@ resource "aws_elasticache_replication_group" "redis" {
   automatic_failover_enabled  = true
   multi_az_enabled            = true
   auto_minor_version_upgrade  = true
+  apply_immediately           = true
   snapshot_retention_limit    = 5
   snapshot_window             = "03:00-04:00"
   maintenance_window          = "sun:05:00-sun:06:00"

@@ -25,11 +25,11 @@ resource "aws_lb_listener" "internal_api" {
 }
 
 resource "aws_lb_target_group" "app" {
-  name        = "${local.prefix}-tg-app"
-  port        = 3001
-  protocol    = "HTTP"
-  vpc_id      = aws_vpc.main.id
-  target_type = "instance"
+  name_prefix  = "app-"
+  port         = 3001
+  protocol     = "HTTP"
+  vpc_id       = aws_vpc.main.id
+  target_type  = "instance"
 
   health_check {
     path                = "/health"
@@ -46,6 +46,8 @@ resource "aws_lb_target_group" "app" {
   }
 
   tags = { Name = "${local.prefix}-tg-app" }
+
+  lifecycle { create_before_destroy = true }
 }
 
 # ─── App Tier Launch Template ─────────────────────────────────────────────────
