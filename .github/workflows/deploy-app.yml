@@ -94,6 +94,12 @@ jobs:
         run: |
           ASG="${{ env.PROJECT }}-${{ env.ENV }}-asg-web"
           aws autoscaling cancel-instance-refresh --auto-scaling-group-name "$ASG" 2>/dev/null || true
+          for i in $(seq 1 20); do
+            STATUS=$(aws autoscaling describe-instance-refreshes --auto-scaling-group-name "$ASG" \
+              --query 'InstanceRefreshes[0].Status' --output text 2>/dev/null)
+            [[ "$STATUS" == "None" || "$STATUS" == "Successful" || "$STATUS" == "Failed" || "$STATUS" == "Cancelled" ]] && break
+            echo "Waiting for refresh to finish ($STATUS)..."; sleep 10
+          done
           aws autoscaling start-instance-refresh \
             --auto-scaling-group-name "$ASG" \
             --preferences '{"MinHealthyPercentage":90,"InstanceWarmup":120}'
@@ -102,6 +108,12 @@ jobs:
         run: |
           ASG="${{ env.PROJECT }}-${{ env.ENV }}-asg-app"
           aws autoscaling cancel-instance-refresh --auto-scaling-group-name "$ASG" 2>/dev/null || true
+          for i in $(seq 1 20); do
+            STATUS=$(aws autoscaling describe-instance-refreshes --auto-scaling-group-name "$ASG" \
+              --query 'InstanceRefreshes[0].Status' --output text 2>/dev/null)
+            [[ "$STATUS" == "None" || "$STATUS" == "Successful" || "$STATUS" == "Failed" || "$STATUS" == "Cancelled" ]] && break
+            echo "Waiting for refresh to finish ($STATUS)..."; sleep 10
+          done
           aws autoscaling start-instance-refresh \
             --auto-scaling-group-name "$ASG" \
             --preferences '{"MinHealthyPercentage":90,"InstanceWarmup":180}'
