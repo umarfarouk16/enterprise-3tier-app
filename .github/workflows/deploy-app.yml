@@ -92,12 +92,16 @@ jobs:
 
       - name: Refresh Web ASG
         run: |
+          ASG="${{ env.PROJECT }}-${{ env.ENV }}-asg-web"
+          aws autoscaling cancel-instance-refresh --auto-scaling-group-name "$ASG" 2>/dev/null || true
           aws autoscaling start-instance-refresh \
-            --auto-scaling-group-name "${{ env.PROJECT }}-${{ env.ENV }}-asg-web" \
+            --auto-scaling-group-name "$ASG" \
             --preferences '{"MinHealthyPercentage":90,"InstanceWarmup":120}'
 
       - name: Refresh App ASG
         run: |
+          ASG="${{ env.PROJECT }}-${{ env.ENV }}-asg-app"
+          aws autoscaling cancel-instance-refresh --auto-scaling-group-name "$ASG" 2>/dev/null || true
           aws autoscaling start-instance-refresh \
-            --auto-scaling-group-name "${{ env.PROJECT }}-${{ env.ENV }}-asg-app" \
+            --auto-scaling-group-name "$ASG" \
             --preferences '{"MinHealthyPercentage":90,"InstanceWarmup":180}'
