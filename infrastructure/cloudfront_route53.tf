@@ -91,6 +91,8 @@ resource "aws_cloudfront_distribution" "main" {
     cache_policy_id = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad" # CachingDisabled
   }
 
+  web_acl_id = aws_wafv2_web_acl.main.arn
+
   viewer_certificate {
     acm_certificate_arn      = aws_acm_certificate_validation.main.certificate_arn
     ssl_support_method       = "sni-only"

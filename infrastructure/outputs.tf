@@ -75,6 +75,11 @@ output "cloudfront_distribution_id" {
   value       = aws_cloudfront_distribution.main.id
 }
 
+output "waf_web_acl_arn" {
+  description = "WAF WebACL ARN attached to CloudFront"
+  value       = aws_wafv2_web_acl.main.arn
+}
+
 output "route53_name_servers" {
   description = "Name servers to set at your domain registrar"
   value       = aws_route53_zone.main.name_servers
