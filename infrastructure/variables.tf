@@ -92,5 +92,5 @@ variable "redis_replicas" {
 variable "domain_name" {
   description = "Root domain name for Route 53 and CloudFront"
   type        = string
-  default     = "umarfkporfolio.website"
+  default     = "cyberfk.live"
 }

@@ -75,3 +75,8 @@ output "cloudfront_distribution_id" {
   value       = aws_cloudfront_distribution.main.id
 }
 
+output "route53_name_servers" {
+  description = "Name servers to set at your domain registrar"
+  value       = aws_route53_zone.main.name_servers
+}
+
