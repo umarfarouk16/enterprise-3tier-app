@@ -5,23 +5,33 @@ React + Node.js + PostgreSQL application deployed on a production-grade AWS 3-ti
 ## Architecture
 
 ```
-Users → Public ALB (HTTP)
-              ↓
-   Web EC2 ASG (3 AZs, min 3, CPU 60%)
-         nginx + React SPA
-              ↓
-        Internal ALB
-              ↓
-   App EC2 ASG (3 AZs, min 3, CPU 60%)
-         Node.js Express API
-            ↙         ↘
-       RDS Proxy    ElastiCache Redis
-           ↓          (2 shards, 1 replica each)
-    Aurora PostgreSQL
-    Writer AZ-a + Readers AZ-b, AZ-c
+         Users (cyberfk.live / www.cyberfk.live)
+                          ↓
+                      Route 53
+                   (A/AAAA aliases)
+                          ↓
+              CloudFront (PriceClass_100)
+               WAF — 5 rules attached:
+               • IP Reputation List
+               • Core Rule Set (OWASP)
+               • Known Bad Inputs
+               • SQLi Rule Set
+               • Rate Limit (2000 req/5min/IP)
+                          ↓
+                   Public ALB (HTTP)
+                          ↓
+         Web EC2 ASG (3 AZs, min 3, max 12)
+               nginx + React SPA
+                          ↓
+                   Internal ALB
+                          ↓
+         App EC2 ASG (3 AZs, min 3, max 12)
+               Node.js Express API
+                ↙                  ↘
+   RDS PostgreSQL 16          ElastiCache Redis
+   (db.t3.micro, gp3)     (2 shards × 1 replica)
+                               cache.r6g.large
 ```
-
-> CloudFront, WAF, and Route 53 are not included — to be added once a domain is available.
 
 ## Quick Start (Local)
 
@@ -62,10 +72,12 @@ enterprise-3tier-app/
 │   ├── security_groups.tf  # Per-tier SGs (least privilege)
 │   ├── web_tier.tf         # Public ALB, Web ASG, Launch Template
 │   ├── app_tier.tf         # Internal ALB, App ASG, Launch Template
-│   ├── data_tier.tf        # Aurora, RDS Proxy, ElastiCache Redis, Backup
+│   ├── data_tier.tf        # RDS PostgreSQL, ElastiCache Redis, AWS Backup
 │   ├── iam.tf              # Per-tier IAM roles (least privilege)
 │   ├── kms_secrets.tf      # KMS key, Secrets Manager + rotation
 │   ├── monitoring.tf       # CloudWatch alarms, dashboard, SNS
+│   ├── cloudfront_route53.tf # Route 53, ACM cert, CloudFront distribution
+│   ├── waf.tf              # WAFv2 WebACL + managed rules + rate limiting
 │   └── outputs.tf
 │
 ├── docker-compose.yml      # Local dev (Postgres + Redis + backend + frontend)
@@ -99,17 +111,20 @@ bash scripts/deploy-infra.sh
 | Resource | Details |
 |---|---|
 | VPC | 3 AZs, public / private / isolated subnets |
-| Public ALB | Multi-AZ, HTTP |
+| Route 53 | Hosted zone for cyberfk.live, A/AAAA aliases to CloudFront |
+| ACM Certificate | Apex + www, DNS-validated, us-east-1 (CloudFront requirement) |
+| CloudFront | PriceClass_100, HTTPS redirect, cached static + passthrough /api/* |
+| WAF | WebACL on CloudFront — IP reputation, OWASP CRS, bad inputs, SQLi, rate limit |
+| Public ALB | Multi-AZ, HTTP (CloudFront origin) |
 | Web ASG | min 3, max 12, CPU 60% target, instance refresh |
 | Internal ALB | Private, app tier only |
 | App ASG | min 3, max 12, CPU 60% + request count targets |
-| Aurora PostgreSQL | v15, writer + 2 readers, auto-scales to 15 ACUs |
-| RDS Proxy | Connection pooling, IAM auth, TLS |
-| ElastiCache Redis | v7, 2 shards + 1 replica each |
+| RDS PostgreSQL | v16, db.t3.micro, 20 GB gp3, encrypted, enhanced monitoring |
+| ElastiCache Redis | v7, 2 shards + 1 replica each, cluster mode, Multi-AZ |
 | KMS | Single CMK for all tiers, auto-rotation |
-| Secrets Manager | DB password + JWT secret, 30-day rotation |
+| Secrets Manager | DB password + JWT secret |
 | CloudWatch | Alarms (CPU, latency, 5xx, connections), dashboard |
-| AWS Backup | Daily Aurora snapshots, 365-day retention |
+| AWS Backup | Daily RDS snapshots, 365-day retention |
 | VPC Flow Logs | All traffic logged to CloudWatch |
 
 ## CI/CD
@@ -163,10 +178,12 @@ This creates all AWS resources including the S3 artifacts bucket. After this, al
 
 ## Security Highlights
 
+- **WAF** — CloudFront-attached WebACL blocks OWASP Top 10, known bad inputs, SQLi, malicious IPs, and rate-limits per IP
+- **HTTPS everywhere** — TLSv1.2+ enforced at CloudFront edge; HTTP redirected to HTTPS
 - **IMDSv2 required** on all EC2 instances
 - **Security groups** — each tier only accepts traffic from the tier directly above it
-- **KMS encryption** at rest — EBS, Aurora, Redis, S3, Secrets Manager
-- **TLS in transit** — RDS Proxy (TLS required), Redis in-transit encryption
+- **KMS encryption** at rest — EBS, RDS, Redis, S3, Secrets Manager
+- **TLS in transit** — Redis in-transit encryption enabled
 - **IAM least privilege** — per-tier roles scoped to specific Secrets Manager ARNs
 - **VPC Flow Logs** — all traffic captured for security analysis
 
